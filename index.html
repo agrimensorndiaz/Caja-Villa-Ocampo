@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#2e6b4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caja VO"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja Villa Ocampo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, exact, a work tool for the office; money first.
+   IDEA: the cash book (libro de caja) with the box's balance on a green slip.
+   PICTURE: the balance figure, huge, on a full-width sage-green band.
+   COLOUR and TYPE: white, black, concrete planes, calm sage green on the balance only; Hanken Grotesk.
+   LAYOUT: one column, balance, two big buttons, month ledger, category bars, arqueo. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ee);--mute:light-dark(#5c5c58,#a8a8a2);--pl:light-dark(#ececea,#262624);--ln:light-dark(#d8d8d4,#3a3a37);--y:light-dark(#bfdcc6,#2e5440);--yi:light-dark(#11261a,#eef6f0);--warn:light-dark(#a3200f,#ff8a76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+h1{font-size:15px;font-weight:500;margin:0;padding:18px 0 10px;color:var(--mute)}
+h2{font-size:22px;line-height:1.1;margin:0 0 12px;font-weight:700}
+.saldo{background:var(--y);color:var(--yi);padding:22px 0 26px}
+.saldo .lbl{font-size:15px;font-weight:500}
+.saldo .big{font-size:clamp(44px,13vw,84px);font-weight:700;line-height:1.02;letter-spacing:-.02em;white-space:nowrap}
+.saldo .sub{font-size:14px;margin-top:6px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 8px}
+button,.btn{font:inherit;font-size:16px;min-height:46px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri{background:var(--ink);color:var(--bg)}
+button.sm,.btn.sm{min-height:40px;font-size:14px;padding:6px 12px;border-width:1.5px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #2f6fde;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+section{padding:22px 0;border-top:1px solid var(--ln)}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.mnav b{font-size:22px;text-transform:capitalize}
+.mnav button{min-width:46px;padding:0}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.tot div{background:var(--pl);border-radius:10px;padding:10px 12px}
+.tot small{display:block;color:var(--mute);font-size:13px}
+.tot b{font-size:20px;white-space:nowrap}
+.bar{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar i{display:block;height:14px;background:var(--ink);border-radius:3px}
+.bar span:last-child{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.day{font-size:13px;color:var(--mute);margin:16px 0 4px;font-weight:500}
+.mv{border-bottom:1px solid var(--ln)}
+.mv>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 2px;cursor:pointer;min-height:52px}
+.mv>button:focus-visible{outline:3px solid #2f6fde}
+.mv .c{font-weight:700}
+.mv .d{grid-column:1;color:var(--mute);font-size:14px}
+.mv .a{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mv .a.in{color:light-dark(#1d6b3a,#7fd49b)}
+.chip{display:inline-block;font-size:12px;border:1.5px dashed var(--warn);color:var(--warn);border-radius:20px;padding:0 8px;margin-left:6px;font-weight:500;vertical-align:1px}
+.chip.ok{border:1.5px solid var(--ln);color:var(--mute)}
+.det{padding:4px 2px 14px;font-size:15px}
+.det p{margin:4px 0}
+.files{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.file{width:132px;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--pl);font-size:12px}
+.file a.th{display:flex;height:96px;align-items:center;justify-content:center;color:var(--ink);text-decoration:none;font-weight:700;font-size:18px}
+.file img{width:100%;height:96px;object-fit:cover;display:block}
+.file div{padding:4px 6px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+.file div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file button{min-height:32px;font-size:12px;padding:2px 8px;border-width:1px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--ln);margin-top:8px}
+.tabs button{border:0;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--mute)}
+.tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink);font-weight:700}
+.tj{border:1px solid var(--ln);border-radius:10px;margin:12px 0;overflow:hidden}
+.tj>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:12px 14px;cursor:pointer}
+.tj>button:focus-visible{outline:3px solid #2f6fde}
+.tj .in{padding:0 14px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.empty{color:var(--mute);padding:16px 0}
+.note{color:var(--mute);font-size:14px}
+.msg{padding:10px 12px;border-radius:8px;background:var(--pl);font-size:14px;margin:10px 0}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:46px;border:1.5px solid var(--ln);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px}
+.money{font-size:28px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px max(4vw,16px) 22px}
+.sheet h2{display:flex;justify-content:space-between;align-items:center}
+.pend{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pend div{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--pl);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.pend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar{display:grid;grid-template-columns:1fr auto auto;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--ln)}
+.ar span{white-space:nowrap;text-align:right}
+.det img{cursor:zoom-in}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;display:none;max-width:90vw}
+@media(max-width:600px){.sheet{border-radius:14px 14px 0 0}}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
+</style>
+</head>
+<body>
+<div class="saldo"><div class="wrap">
+  <div class="lbl">Hay en la caja</div>
+  <div class="big" id="saldo">…</div>
+  <div class="sub" id="ultArq">Cargando movimientos…</div>
+</div></div>
+<div class="wrap">
+  <h1>Caja Villa Ocampo</h1>
+  <div id="state" class="msg" hidden></div>
+  <div class="acts">
+    <button class="pri" id="bGasto">− Cargar gasto</button>
+    <button id="bIngreso">+ Cargar ingreso</button>
+  </div>
+
+  <nav class="tabs" role="tablist"><button role="tab" id="tabC" aria-selected="true">Caja</button><button role="tab" id="tabT" aria-selected="false">Trabajos</button></nav>
+  <div id="vCaja">
+  <section>
+    <div class="mnav"><button id="mPrev" aria-label="Mes anterior">‹</button><b id="mLbl"></b><button id="mNext" aria-label="Mes siguiente">›</button></div>
+    <div class="tot"><div><small>Salió en el mes</small><b id="tOut">$ 0</b></div><div><small>Entró en el mes</small><b id="tIn">$ 0</b></div></div>
+    <div id="bars"></div>
+    <label for="q" style="margin-top:18px">Buscar por trabajo, expediente o detalle</label><input id="q" type="search" placeholder="Nombre o N° de expediente">
+    <div id="list"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="sm" id="bZip">Comprobantes del mes en un PDF</button>
+      <button class="sm" id="bCsv">Planilla del mes (Excel)</button>
+    </div>
+    <p class="note" id="dlNote"></p>
+  </section>
+
+  <section>
+    <h2>Control</h2>
+    <p class="note" style="margin-top:0">Contá la plata que hay en la caja y anotala. La app te dice si coincide con lo cargado.</p>
+    <div class="two">
+      <div><label for="aCont">Plata contada</label><input id="aCont" inputmode="decimal" placeholder="$ 0"></div>
+      <div><label>Diferencia</label><div id="aDif" style="font-size:22px;font-weight:700;padding-top:8px">—</div></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="sm" id="aSave">Guardar control</button><button class="sm" id="aAdj" hidden>Ajustar saldo con la diferencia</button></div>
+    <div id="arqs" style="margin-top:14px"></div>
+  </section>
+  </div>
+  <div id="vTrab" hidden><section>
+    <h2>Trabajos</h2>
+    <p class="note" style="margin-top:0">Cada trabajo junta sus gastos de Caja, Colegio, CCU, RPI, TRS y Visado Municipal, de todos los meses.</p>
+    <label for="tq">Buscar trabajo</label><input id="tq" type="search" placeholder="Nombre o N° de expediente">
+    <div id="tList"></div>
+  </section></div>
+  <p class="note">Los comprobantes se guardan en Google Drive, en la carpeta PAGOS CAJA VILLA OCAMPO (por trabajo o por mes y categoría).</p>
+  <p><button class="sm" id="bOut">Salir (pedir PIN de nuevo)</button></p>
+  <p class="note" style="padding-bottom:30px">Los datos quedan guardados en línea; se ven igual desde el celular o la compu.</p>
+</div>
+
+<div class="ov" id="ov"><form class="sheet" id="f" novalidate>
+  <h2><span id="fT">Cargar gasto</span><button type="button" class="sm" id="fX">Cerrar</button></h2>
+  <div class="seg"><button type="button" id="tG" aria-pressed="true">Gasto</button><button type="button" id="tI" aria-pressed="false">Ingreso</button></div>
+  <label for="fM">Monto</label><input id="fM" class="money" inputmode="decimal" placeholder="$ 0" autocomplete="off">
+  <label for="fC">Categoría</label><select id="fC"></select>
+  <div class="two">
+    <div><label for="fF">Fecha</label><input id="fF" type="date"></div>
+    <div><label for="fQ">Quién</label><input id="fQ" list="quienes" placeholder="Nico, secre…"><datalist id="quienes"></datalist></div>
+  </div>
+  <div id="trabBox"><div class="two">
+    <div><label for="fTn">Trabajo / comitente<span id="trabReq"></span></label><input id="fTn" list="ltn" placeholder="Ej.: López Juan" autocomplete="off"><datalist id="ltn"></datalist></div>
+    <div><label for="fTe">N° Expte. Colegio</label><input id="fTe" list="lte" inputmode="numeric" placeholder="Ej.: 12345" autocomplete="off"><datalist id="lte"></datalist></div>
+  </div><p class="note" style="margin:4px 0 0">Usá el mismo nombre y expediente en todos los gastos del trabajo y quedan juntos en su carpeta.</p></div>
+  <label for="fD">Detalle</label><input id="fD" placeholder="Opcional">
+  <label for="fN">Nota</label><textarea id="fN" placeholder="Opcional"></textarea>
+  <div id="fileBox">
+    <label for="fA">Comprobantes (foto o PDF)</label>
+    <input id="fA" type="file" accept="image/*,application/pdf" multiple>
+    <div class="pend" id="fP"></div>
+  </div>
+    <p id="fE" class="msg" hidden></p>
+  <button class="pri" style="width:100%;margin-top:16px" id="fS" type="submit">Guardar</button>
+</form></div>
+<div class="toast" id="toast"></div>
+<div class="ov on" id="pinOv" style="align-items:center"><form class="sheet" id="pinF" style="border-radius:16px;max-width:380px" novalidate>
+  <h2>Caja Villa Ocampo</h2><label for="pinI">PIN</label><input id="pinI" type="password" inputmode="numeric" autocomplete="current-password">
+  <p id="pinE" class="msg" hidden></p><button class="pri" style="width:100%;margin-top:14px" id="pinB" type="submit">Entrar</button></form></div>
+
+<script>
+{
+const CATS={gasto:["Caja","Colegio","CCU","RPI","TRS","Visado Municipal","Sueldo secre","Combustible","Viáticos","Mojones y materiales","Librería e insumos","Limpieza y oficina","Otros gastos"],ingreso:["Reposición de caja","Cobro en efectivo","Otro ingreso"]};
+const JOB=new Set(["Caja","Colegio","CCU","RPI","TRS","Visado Municipal"]);
+const OPT=new Set(["Combustible","Viáticos","Mojones y materiales"]);
+const HASJ=c=>JOB.has(c)||OPT.has(c);
+const NEEDS=new Set(["Caja","Colegio","CCU","RPI","TRS","Visado Municipal","Sueldo secre"]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=new Intl.NumberFormat("es-AR",{minimumFractionDigits:0,maximumFractionDigits:2});
+const money=n=>"$ "+nf.format(Math.abs(n));
+const parseM=s=>{s=String(s).replace(/[^\d.,]/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if((s.match(/\./g)||[]).length>1||/\.\d{3}$/.test(s))s=s.replace(/\./g,"");return Math.round(parseFloat(s)*100)/100};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fDate=s=>{const[y,m,d]=s.split("-");return d+"/"+m+"/"+y};
+const mName=k=>{const[y,m]=k.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("es-AR",{month:"long",year:"numeric"})};
+const toast=t=>{const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3200)};
+const API="https://script.google.com/macros/s/AKfycbxr66Et76OPJ6M13aSkXbjRjgMxGJ9OPasxmanA7cy4Y6m52rqIrQ_0DzOq_saOJKA/exec";
+const run=async(fn,...a)=>{if(window.google&&google.script&&google.script.run)return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error((e&&e.message)||String(e))))[fn](PINV,...a));
+  let r;try{r=await fetch(API,{method:"POST",body:JSON.stringify({fn,pin:PINV,args:a})})}catch(e){throw new Error("Sin conexión. Revisá internet y probá de nuevo.")}
+  let j;try{j=await r.json()}catch(e){throw new Error("Respuesta inválida del servidor")}if(!j.ok)throw new Error(j.e||"Error");return j.r};
+const apply=d=>{movs=d.movs||[];arqs=(d.ctrls||[]).slice().sort((a,b)=>(b.creado||0)-(a.creado||0));loaded=true;render()};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(b)});
+const dUrl=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
+const store=(k,v)=>{try{v===undefined?v=localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}return v};
+
+let trabGroups=new Map(),openT=null,tab="caja",searchGroups=new Map(),PINV="",imgs={},movs=[],arqs=[],loaded=false,open=null,month=today().slice(0,7);
+let form={tipo:"gasto",id:null,comps:[],pend:[],removed:[]};
+
+const tlabel=m=>[m.expte?"Expte "+m.expte:"",m.trab||""].filter(Boolean).join(" - ");
+const tkey=m=>(m.expte||"").trim()+"|"+(m.trab||"").trim().toLowerCase();
+const norm=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const descr=m=>[tlabel(m),m.det].filter(Boolean).join(" · ");
+function saldo(){return movs.reduce((s,m)=>s+(m.tipo==="ingreso"?1:-1)*(+m.monto||0),0)}
+function sorted(a){return a.slice().sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||"")||(y.creado||0)-(x.creado||0))}
+
+function render(){
+  const s=saldo();
+  $("saldo").textContent=loaded?(s<0?"− ":"")+money(s):"…";
+  const la=arqs[0];
+  $("ultArq").textContent=!loaded?"Cargando movimientos…":la?`Último control ${fDate(la.fecha)}: ${la.dif===0?"todo coincidía":"diferencia de "+(la.dif>0?"+":"−")+money(la.dif)}`:"Todavía no hiciste un control";
+  $("mLbl").textContent=mName(month);
+  const ms=sorted(movs.filter(m=>(m.fecha||"").startsWith(month)));
+  const out=ms.filter(m=>m.tipo!=="ingreso"),inn=ms.filter(m=>m.tipo==="ingreso");
+  const sum=a=>a.reduce((s,m)=>s+(+m.monto||0),0);
+  $("tOut").textContent=money(sum(out));$("tIn").textContent=money(sum(inn));
+  const by={};out.forEach(m=>by[m.cat]=(by[m.cat]||0)+(+m.monto||0));
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=cats[0]?.[1]||1;
+  $("bars").innerHTML=cats.length?'<h2 style="font-size:17px">En qué se gastó</h2>'+cats.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><span><i style="width:${Math.max(2,v/mx*100)}%"></i></span><span>${money(v)}</span></div>`).join(""):"";
+  const q=norm($("q").value.trim());
+  if(q&&loaded){renderSearch(q);}else{
+  let html="",last="";
+  for(const m of ms){
+    if(m.fecha!==last){last=m.fecha;html+=`<div class="day">${fDate(m.fecha)}</div>`}
+    html+=rowHtml(m);
+  }
+  $("list").innerHTML=loaded?(html||`<p class="empty">No hay movimientos cargados en ${esc(mName(month))}.</p>`):'<p class="empty">Cargando…</p>';}
+  $("bZip").disabled=!ms.some(m=>(m.comps||[]).length);$("bCsv").disabled=!ms.length;
+  $("arqs").innerHTML=arqs.slice(0,6).map(a=>`<div class="ar"><span style="text-align:left">${fDate(a.fecha)}</span><span>Contado ${money(a.contado)}</span><span>${a.dif===0?"OK":(a.dif>0?"+":"−")+money(a.dif)}</span></div>`).join("");
+  arqCalc();renderTrab();
+}
+function rowHtml(m){
+  const n=(m.comps||[]).length,need=m.tipo!=="ingreso"&&NEEDS.has(m.cat);
+  const chip=n?`<span class="chip ok">📎 ${n}</span>`:need?'<span class="chip">Falta comprobante</span>':"";
+  return `<div class="mv"><button data-o="${esc(m.id)}" aria-expanded="${open===m.id}"><span class="c">${esc(m.cat)}${chip}</span><span class="a ${m.tipo==="ingreso"?"in":""}">${m.tipo==="ingreso"?"+ ":"− "}${money(m.monto)}</span><span class="d">${esc([descr(m),m.quien].filter(Boolean).join(" · ")||" ")}</span></button>${open===m.id?detail(m):""}</div>`;
+}
+function renderSearch(q){
+  const hit=sorted(movs.filter(m=>norm([m.trab,m.expte,m.det,m.cat,m.nota,m.quien].join(" ")).includes(q)));
+  const g=new Map();for(const m of hit){const k=(m.trab||m.expte)?tkey(m):"_";if(!g.has(k))g.set(k,[]);g.get(k).push(m)}
+  let h="";for(const[k,a]of g){const tot=a.filter(m=>m.tipo!=="ingreso").reduce((s,m)=>s+(+m.monto||0),0);
+    h+=`<div style="margin-top:18px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>${esc(k==="_"?"Otros movimientos":tlabel(a[0]))}</b><div class="note">${a.length} movimiento(s) · gastado ${money(tot)}</div></div>${a.some(m=>(m.comps||[]).length)?`<button class="sm" data-tp="${esc(k)}">PDF de este trabajo</button>`:""}</div>`;
+    h+=a.map(m=>`<div class="day">${fDate(m.fecha)}</div>`+rowHtml(m)).join("")}
+  $("list").innerHTML=h||'<p class="empty">No se encontró nada con esa búsqueda.</p>';
+  searchGroups=g;
+}
+function renderTrab(){
+  if(tab!=="trab")return;
+  const q=norm($("tq").value.trim()),g=new Map();
+  for(const m of sorted(movs)){if(!(m.trab||m.expte))continue;const k=tkey(m);if(!g.has(k))g.set(k,[]);g.get(k).push(m)}
+  trabGroups=g;let h="";
+  for(const[k,a]of g){if(q&&!norm(tlabel(a[0])+" "+a.map(m=>m.trab+" "+m.expte).join(" ")).includes(q))continue;
+    const tot=a.filter(m=>m.tipo!=="ingreso").reduce((s,m)=>s+(+m.monto||0),0),nc=a.reduce((s,m)=>s+(m.comps||[]).length,0),falta=a.filter(m=>NEEDS.has(m.cat)&&!(m.comps||[]).length).length;
+    const cats=[...new Set(a.map(m=>m.cat))].join(", ");
+    h+=`<div class="tj"><button data-ot="${esc(k)}" aria-expanded="${openT===k}"><b>${esc(tlabel(a[0]))}</b><b style="grid-row:1/3;grid-column:2;align-self:center;white-space:nowrap">${money(tot)}</b><span class="note">${esc(cats)} · último ${fDate(a[0].fecha)} · 📎 ${nc}${falta?` · <span style="color:var(--warn)">falta ${falta}</span>`:""}</span></button>`+
+      (openT===k?`<div class="in">${a.map(m=>`<div class="day">${fDate(m.fecha)}</div>`+rowHtml(m)).join("")}<div class="row" style="margin-top:12px">${nc?`<button class="sm" data-tp="${esc(k)}">PDF de este trabajo</button>`:""}</div></div>`:"")+`</div>`}
+  $("tList").innerHTML=loaded?(h||`<p class="empty">${q?"No hay trabajos con esa búsqueda.":"Todavía no hay trabajos. Cargá un gasto de Caja, Colegio, CCU, RPI, TRS o Visado con nombre o expediente y aparece acá."}</p>`):'<p class="empty">Cargando…</p>';
+}
+function setTab(t){tab=t;$("tabC").setAttribute("aria-selected",t==="caja");$("tabT").setAttribute("aria-selected",t==="trab");$("vCaja").hidden=t!=="caja";$("vTrab").hidden=t!=="trab";
+  try{history.replaceState(null,"",t==="trab"?"#trabajos":location.pathname+location.search)}catch(e){}render()}
+function detail(m){
+  const fl=(m.comps||[]).map((c,i)=>{const img=(c.type||"").startsWith("image/"),src=imgs[c.id];
+    const th=img?(src?`<img src="${src}" alt="Comprobante ${i+1}">`:`<button type="button" class="th" style="all:unset;display:flex;height:96px;align-items:center;justify-content:center;cursor:pointer;width:100%;font-size:14px;font-weight:700" data-im="${esc(c.id)}">Ver foto</button>`):`<a class="th" href="${dUrl(c.id)}" target="_blank" rel="noopener">PDF</a>`;
+    return `<div class="file">${th}<div><span>${esc(c.name||"comprobante")}</span><button type="button" data-dl="${esc(m.id)}|${i}">Bajar</button></div></div>`}).join("");
+  return `<div class="det">${m.nota?`<p>${esc(m.nota)}</p>`:""}<p class="note">${m.quien?"Cargó: "+esc(m.quien)+" · ":""}${m.tipo==="ingreso"?"Ingreso":"Gasto"} del ${fDate(m.fecha)}</p>${fl?`<div class="files">${fl}</div>`:""}<div class="row"><button class="sm" data-e="${esc(m.id)}">Editar</button><button class="sm" data-x="${esc(m.id)}">Borrar</button></div></div>`;
+}
+
+/* ---------- form ---------- */
+function setTipo(t){form.tipo=t;$("tG").setAttribute("aria-pressed",t==="gasto");$("tI").setAttribute("aria-pressed",t==="ingreso");
+  const cur=$("fC").value;$("fC").innerHTML=CATS[t].map(c=>`<option>${esc(c)}</option>`).join("");if(CATS[t].includes(cur))$("fC").value=cur;
+  $("fT").textContent=(form.id?"Editar ":"Cargar ")+t}
+function openForm(tipo,m){
+  form={tipo,id:m?.id||null,comps:(m?.comps||[]).slice(),pend:[],removed:[]};
+  setTipo(m?.tipo||tipo);
+  if(m&&!CATS[form.tipo].includes(m.cat))$("fC").insertAdjacentHTML("beforeend",`<option>${esc(m.cat)}</option>`);
+  $("fC").value=m?.cat||CATS[form.tipo][0];
+  $("fM").value=m?money(m.monto):"";$("fF").value=m?.fecha||today();$("fQ").value=m?.quien??(store("cc_quien")||"");
+  $("fD").value=m?.det||"";$("fTn").value=m?.trab||"";$("fTe").value=m?.expte||"";$("fN").value=m?.nota||"";$("fA").value="";$("fE").hidden=true;$("fS").disabled=false;$("fS").textContent="Guardar";
+  $("quienes").innerHTML=[...new Set(movs.map(x=>x.quien).filter(Boolean))].map(q=>`<option value="${esc(q)}">`).join("");
+  const tr=movs.filter(x=>x.trab||x.expte);
+  $("ltn").innerHTML=[...new Set(tr.map(x=>x.trab).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join("");
+  $("lte").innerHTML=[...new Set(tr.map(x=>x.expte).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join("");
+  trabVis();pendRender();$("ov").classList.add("on");setTimeout(()=>$("fM").focus(),50);
+}
+function trabVis(){const c=$("fC").value;$("trabBox").hidden=!(form.tipo==="gasto"&&HASJ(c));$("trabReq").textContent=JOB.has(c)?" *":" (opcional)"}
+function closeForm(){$("ov").classList.remove("on")}
+function pendRender(){
+  $("fP").innerHTML=form.comps.map((c,i)=>`<div><span>📎 ${esc(c.name||"comprobante")}</span><button type="button" class="sm" data-rc="${i}">Quitar</button></div>`).join("")+
+    form.pend.map((f,i)=>`<div><span>Nuevo: ${esc(f.name)}</span><button type="button" class="sm" data-rp="${i}">Quitar</button></div>`).join("");
+}
+async function shrink(f){
+  if(f.type==="application/pdf")return{blob:f,type:"application/pdf",name:f.name};
+  try{const bm=await createImageBitmap(f);const k=Math.min(1,1800/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,"image/jpeg",.82));if(!b)throw 0;return{blob:b,type:"image/jpeg",name:f.name.replace(/\.[^.]+$/,"")+".jpg"}}
+  catch(e){if(/^image\/(png|jpeg|webp|gif)$/.test(f.type))return{blob:f,type:f.type,name:f.name};throw new Error("No se pudo leer "+f.name+". Probá con una foto JPG o un PDF.")}
+}
+async function save(e){
+  e.preventDefault();const err=t=>{$("fE").textContent=t;$("fE").hidden=false};
+  const monto=parseM($("fM").value);
+  if(!(monto>0))return err("Poné un monto mayor a cero.");
+  if(!$("fF").value)return err("Elegí la fecha.");
+  if(form.tipo==="gasto"&&JOB.has($("fC").value)&&!$("fTn").value.trim())return err("Poné el nombre del trabajo: los gastos de "+$("fC").value+" van siempre con su trabajo.");
+  $("fS").disabled=true;$("fE").hidden=true;
+  try{
+    const files=[];
+    for(let i=0;i<form.pend.length;i++){
+      $("fS").textContent=`Preparando comprobante ${i+1} de ${form.pend.length}…`;
+      const s=await shrink(form.pend[i]);
+      if(s.blob.size>20e6)throw new Error(s.name+" es muy grande (máx. 20 MB).");
+      files.push({name:s.name,type:s.type,b64:await b64(s.blob)});
+    }
+    $("fS").textContent=files.length?"Subiendo a Drive…":"Guardando…";
+    const old=movs.find(x=>x.id===form.id);
+    const doc={id:form.id||"",tipo:form.tipo,monto,cat:$("fC").value,fecha:$("fF").value,quien:$("fQ").value.trim(),det:$("fD").value.trim(),trab:HASJ($("fC").value)?$("fTn").value.trim():"",expte:HASJ($("fC").value)?$("fTe").value.trim():"",nota:$("fN").value.trim(),comps:form.comps,creado:old?.creado||Date.now()};
+    const r=await run("save",doc,files,form.removed.map(c=>c.id));
+    if(doc.quien)store("cc_quien",doc.quien);
+    month=doc.fecha.slice(0,7);open=r.id;closeForm();apply(r.data);toast(form.id?"Movimiento actualizado":"Movimiento guardado");
+  }catch(x){$("fS").disabled=false;$("fS").textContent="Guardar";
+    err((x&&x.message)||"No se pudo guardar. Probá de nuevo.")}
+}
+
+/* ---------- downloads ---------- */
+const clean=s=>String(s).replace(/[\\/:*?"<>|#%]+/g," ").replace(/\s+/g," ").trim().slice(0,80);
+async function getBlob(c){const r=await run("getFile",c.id);const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:r.type||c.type})}
+const ext=c=>c.type==="application/pdf"?".pdf":c.type==="image/png"?".png":c.type==="image/webp"?".webp":".jpg";
+const MIME={pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",jpg:"image/jpeg",png:"image/png",webp:"image/webp"};
+async function saveFile(filename,data,toDrive=true){
+  const blob=data instanceof Blob?data:new Blob([data],{type:MIME[filename.split(".").pop()]||""});
+  try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){}
+  if(!toDrive)return;
+  try{const url=await run("saveReport",filename,await b64(blob),blob.type||MIME[filename.split(".").pop()]||"application/octet-stream");
+    const n=$("dlNote");n.textContent="";n.append("Listo: "+filename+" quedó también en Drive (carpeta Reportes). ");const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Abrir";n.append(a);toast("Archivo listo")}
+  catch(x){toast("No se pudo guardar en Drive: "+x.message)}
+}
+async function dlOne(mid,i){const m=movs.find(x=>x.id===mid),c=m?.comps?.[i];if(!c)return;
+  try{const b=await getBlob(c);await saveFile(clean(`${m.fecha} ${m.cat} ${descr(m)} ${i+1}`)+ext(c),b,false)}catch(x){toast(x.message)}}
+function csv(ms){const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  return "﻿"+[["Fecha","Tipo","Categoría","Detalle","Quién","Monto","Nota","Comprobantes"].map(q).join(";"),...sorted(ms).reverse().map(m=>[fDate(m.fecha),m.tipo,m.cat,m.det,m.quien,(m.tipo==="ingreso"?"":"-")+String(m.monto).replace(".",","),m.nota,(m.comps||[]).length].map(q).join(";"))].join("\r\n")}
+function loadLib(g,src){return window[g]?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>no(new Error("No se pudo cargar una herramienta. Revisá la conexión."));document.head.appendChild(e)})}
+const asc=t=>String(t??"").replace(/[−–—]/g,"-").replace(/[^\x20-\x7e -ÿ]/g,"");
+async function toJpg(blob){const bm=await createImageBitmap(blob),c=document.createElement("canvas");c.width=bm.width;c.height=bm.height;c.getContext("2d").drawImage(bm,0,0);return new Uint8Array(await (await new Promise(r=>c.toBlob(r,"image/jpeg",.85))).arrayBuffer())}
+async function dlPdf(ms,title,fname,b){
+  const t=b.textContent;b.disabled=true;
+  try{await loadLib("PDFLib","https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js");
+    const{PDFDocument,StandardFonts,rgb}=PDFLib,pdf=await PDFDocument.create(),F=await pdf.embedFont(StandardFonts.Helvetica),FB=await pdf.embedFont(StandardFonts.HelveticaBold);
+    const W=595,H=842,M=40,k=rgb(.07,.07,.07),g=rgb(.4,.4,.38);
+    const fit=(f,txt,sz,w)=>{txt=asc(txt);while(txt&&f.widthOfTextAtSize(txt,sz)>w)txt=txt.slice(0,-2);return txt};
+    let pg=pdf.addPage([W,H]),y=H-M;
+    pg.drawText(fit(FB,title,18,W-2*M),{x:M,y:y-18,size:18,font:FB,color:k});y-=44;
+    const sum=a=>a.reduce((s,m)=>s+(+m.monto||0),0),out=ms.filter(m=>m.tipo!=="ingreso"),inn=ms.filter(m=>m.tipo==="ingreso");
+    pg.drawText(asc(`Salió: ${money(sum(out))}    Entró: ${money(sum(inn))}    Saldo actual de la caja: ${money(saldo())}`),{x:M,y,size:11,font:F,color:k});y-=26;
+    const cols=[[M,"Fecha"],[M+62,"Categoría"],[M+175,"Detalle / quién"],[M+380,"Comp."],[W-M,"Monto"]];
+    const head=()=>{cols.forEach(([x,l],i)=>pg.drawText(asc(l),{x:i===4?x-FB.widthOfTextAtSize(l,9):x,y,size:9,font:FB,color:g}));y-=6;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:g});y-=14};
+    head();
+    for(const m of ms){if(y<M+20){pg=pdf.addPage([W,H]);y=H-M;head()}
+      const amt=asc((m.tipo==="ingreso"?"+ ":"- ")+money(m.monto)),n=(m.comps||[]).length;
+      pg.drawText(fDate(m.fecha),{x:cols[0][0],y,size:9,font:F,color:k});
+      pg.drawText(fit(F,m.cat,9,108),{x:cols[1][0],y,size:9,font:F,color:k});
+      pg.drawText(fit(F,[descr(m),m.quien].filter(Boolean).join(" · "),9,200),{x:cols[2][0],y,size:9,font:F,color:k});
+      pg.drawText(n?String(n):(m.tipo!=="ingreso"&&NEEDS.has(m.cat)?"falta":"-"),{x:cols[3][0],y,size:9,font:F,color:n?k:g});
+      pg.drawText(amt,{x:W-M-FB.widthOfTextAtSize(amt,9),y,size:9,font:FB,color:k});y-=16}
+    let n=0,tot=ms.reduce((s,m)=>s+(m.comps||[]).length,0),miss=0;
+    for(const m of ms)for(let i=0;i<(m.comps||[]).length;i++){const c=m.comps[i];b.textContent=`Armando PDF ${++n} de ${tot}…`;
+      const cap=asc(`${fDate(m.fecha)} · ${m.cat} · ${descr(m)} · ${money(m.monto)}`+(m.comps.length>1?` (${i+1}/${m.comps.length})`:""));
+      try{const bl=await getBlob(c),by=new Uint8Array(await bl.arrayBuffer());
+        if(c.type==="application/pdf"){const src=await PDFDocument.load(by,{ignoreEncryption:true}),ps=await pdf.copyPages(src,src.getPageIndices());
+          ps.forEach((p,j)=>{pdf.addPage(p);if(j===0){const{width:pw,height:ph}=p.getSize();p.drawRectangle({x:0,y:ph-22,width:pw,height:22,color:rgb(.75,.863,.776)});p.drawText(fit(FB,cap,10,pw-20),{x:10,y:ph-15,size:10,font:FB,color:k})}})}
+        else{const img=c.type==="image/png"?await pdf.embedPng(by):c.type==="image/jpeg"?await pdf.embedJpg(by):await pdf.embedJpg(await toJpg(bl));
+          const p=pdf.addPage([W,H]);p.drawText(fit(FB,cap,11,W-2*M),{x:M,y:H-M,size:11,font:FB,color:k});
+          const sc=Math.min((W-2*M)/img.width,(H-2*M-24)/img.height,1),iw=img.width*sc,ih=img.height*sc;p.drawImage(img,{x:(W-iw)/2,y:H-M-20-ih,width:iw,height:ih})}
+      }catch(x){miss++;const p=pdf.addPage([W,H]);p.drawText(fit(FB,cap,11,W-2*M),{x:M,y:H-M,size:11,font:FB,color:k});p.drawText("No se pudo incluir este comprobante; abrilo desde la app.",{x:M,y:H-M-24,size:10,font:F,color:g})}}
+    b.textContent="Guardando…";
+    await saveFile(fname,new Blob([await pdf.save()],{type:"application/pdf"}));if(miss)toast(miss+" comprobante(s) no se pudieron incluir");
+  }catch(x){toast(x.message||"No se pudo armar el PDF")}
+  b.textContent=t;b.disabled=false;
+}
+async function dlXlsx(){
+  const ms=sorted(movs.filter(m=>(m.fecha||"").startsWith(month))).reverse(),b=$("bCsv");b.disabled=true;
+  try{await loadLib("XLSX","https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+    const rows=[["Fecha","Tipo","Categoría","Trabajo","N° Expte.","Detalle","Quién","Monto","Nota","Comprobantes"],...ms.map(m=>{const[y,mo,d]=m.fecha.split("-").map(Number);return[(Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/864e5,m.tipo==="ingreso"?"Ingreso":"Gasto",m.cat,m.trab||"",m.expte||"",m.det||"",m.quien||"",(m.tipo==="ingreso"?1:-1)*(+m.monto||0),m.nota||"",(m.comps||[]).length]})];
+    const by={};ms.filter(m=>m.tipo!=="ingreso").forEach(m=>by[m.cat]=(by[m.cat]||0)+(+m.monto||0));
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:11},{wch:9},{wch:16},{wch:22},{wch:11},{wch:26},{wch:14},{wch:14},{wch:30},{wch:13}];
+    for(let r=1;r<rows.length;r++){const a=XLSX.utils.encode_cell({r,c:0}),m=XLSX.utils.encode_cell({r,c:7});if(ws[a])ws[a].z="dd/mm/yyyy";if(ws[m])ws[m].z='"$" #,##0.00'}
+    const ws2=XLSX.utils.aoa_to_sheet([["Categoría","Total gastado"],...Object.entries(by).sort((a,b)=>b[1]-a[1])]);ws2["!cols"]=[{wch:24},{wch:16}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Movimientos");XLSX.utils.book_append_sheet(wb,ws2,"Por categoría");
+    await saveFile(`Caja Villa Ocampo ${month}.xlsx`,new Uint8Array(XLSX.write(wb,{bookType:"xlsx",type:"array"})));
+  }catch(x){toast(x.message||"No se pudo armar el Excel")}
+  b.disabled=false;
+}
+
+/* ---------- arqueo ---------- */
+function arqCalc(){const v=parseM($("aCont").value);if(!(v>=0)||!loaded){$("aDif").textContent="—";$("aAdj").hidden=true;return null}
+  const d=Math.round((v-saldo())*100)/100;$("aDif").textContent=d===0?"Coincide":(d>0?"Sobran ":"Faltan ")+money(d);$("aDif").style.color=d===0?"":"var(--warn)";return{v,d}}
+async function arqSave(){const r=arqCalc();if(!r)return toast("Anotá cuánta plata contaste");
+  try{apply(await run("saveCtrl",{fecha:today(),contado:r.v,saldo:saldo(),dif:r.d,creado:Date.now()}));toast("Control guardado");$("aAdj").hidden=r.d===0;$("aAdj").dataset.d=r.d}catch(x){toast("No se pudo guardar")}}
+async function arqAdj(){const d=+$("aAdj").dataset.d;if(!d)return;$("aAdj").disabled=true;
+  try{const r=await run("save",{id:"",tipo:d>0?"ingreso":"gasto",monto:Math.abs(d),cat:"Ajuste por control",fecha:today(),quien:store("cc_quien")||"",det:"Diferencia de control",trab:"",expte:"",nota:"",comps:[],creado:Date.now()},[],[]);apply(r.data);$("aAdj").hidden=true;$("aCont").value="";toast("Saldo ajustado")}catch(x){toast("No se pudo ajustar")}
+  $("aAdj").disabled=false}
+
+/* ---------- events ---------- */
+$("bGasto").onclick=()=>openForm("gasto");$("bIngreso").onclick=()=>openForm("ingreso");
+$("tG").onclick=()=>{setTipo("gasto");trabVis()};$("tI").onclick=()=>{setTipo("ingreso");trabVis()};
+$("fC").addEventListener("change",trabVis);
+$("fTn").addEventListener("change",()=>{const v=$("fTn").value.trim().toLowerCase(),m=movs.find(x=>(x.trab||"").toLowerCase()===v&&x.expte);if(m&&!$("fTe").value)$("fTe").value=m.expte});
+$("fTe").addEventListener("change",()=>{const v=$("fTe").value.trim(),m=movs.find(x=>x.expte===v&&x.trab);if(m&&!$("fTn").value)$("fTn").value=m.trab});
+$("q").addEventListener("input",()=>{open=null;render()});
+$("fX").onclick=closeForm;$("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeForm()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeForm()});
+$("f").addEventListener("submit",save);
+$("fM").addEventListener("blur",()=>{const v=parseM($("fM").value);if(v>0)$("fM").value=money(v)});
+$("aCont").addEventListener("input",arqCalc);$("aCont").addEventListener("blur",()=>{const v=parseM($("aCont").value);if(v>=0)$("aCont").value=money(v)});
+$("aSave").onclick=arqSave;$("aAdj").onclick=arqAdj;
+$("fA").addEventListener("change",e=>{form.pend.push(...e.target.files);e.target.value="";pendRender()});
+$("fP").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rc!=null)form.removed.push(...form.comps.splice(+b.dataset.rc,1));else form.pend.splice(+b.dataset.rp,1);pendRender()});
+const shift=k=>{const[y,m]=month.split("-").map(Number),d=new Date(y,m-1+k,1);month=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");open=null;render()};
+$("mPrev").onclick=()=>shift(-1);$("mNext").onclick=()=>shift(1);
+$("bZip").onclick=()=>dlPdf(sorted(movs.filter(m=>(m.fecha||"").startsWith(month))).reverse(),"Caja Villa Ocampo - "+mName(month),`Caja Villa Ocampo ${month}.pdf`,$("bZip"));
+$("bCsv").onclick=dlXlsx;
+const onList=async e=>{if(e.target.tagName==="IMG"){const f=e.target.closest(".file")?.querySelector("[data-dl]");if(f){const[id,i]=f.dataset.dl.split("|");const c=movs.find(x=>x.id===id)?.comps?.[+i];if(c)window.open(dUrl(c.id),"_blank")}return}
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.ot!=null){openT=openT===d.ot?null:d.ot;open=null;render();return}
+  if(d.o!=null){open=open===d.o?null:d.o;render()}
+  else if(d.tp!=null){const a=(tab==="trab"?trabGroups:searchGroups).get(d.tp)||[],nm=d.tp==="_"?"Otros":tlabel(a[0]);await dlPdf(a.slice().reverse(),"Caja Villa Ocampo - "+nm,`Caja Villa Ocampo - ${clean(nm)}.pdf`,b)}
+  else if(d.im){b.textContent="Cargando…";try{const r=await run("getFile",d.im);imgs[d.im]="data:"+r.type+";base64,"+r.b64;render()}catch(x){toast(x.message);b.textContent="Ver foto"}}
+  else if(d.e)openForm("gasto",movs.find(x=>x.id===d.e));
+  else if(d.dl){const[id,i]=d.dl.split("|");b.disabled=true;await dlOne(id,+i);b.disabled=false}
+  else if(d.x){if(!b.dataset.sure){b.dataset.sure=1;b.textContent="¿Seguro? Tocá de nuevo";b.style.borderColor="var(--warn)";b.style.color="var(--warn)";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Borrar";b.style.cssText=""}},4000);return}
+    const m=movs.find(x=>x.id===d.x);b.disabled=true;
+    try{apply(await run("del",d.x));open=null;render();toast("Movimiento borrado")}catch(x){toast("No se pudo borrar");b.disabled=false}}
+};
+$("list").addEventListener("click",onList);$("tList").addEventListener("click",onList);
+$("tabC").onclick=()=>setTab("caja");$("tabT").onclick=()=>setTab("trab");
+$("tq").addEventListener("input",()=>{openT=null;render()});
+window.addEventListener("hashchange",()=>setTab(location.hash==="#trabajos"?"trab":"caja"));
+
+/* ---------- start ---------- */
+if(location.hash==="#trabajos")setTab("trab");else render();
+const st=t=>{$("state").hidden=!t;$("state").textContent=t||""};
+async function load(){try{apply(await run("getData"));st("")}catch(x){if(/PIN/.test(x.message))return askPin(x.message);st("No se pudo cargar: "+x.message)}}
+function askPin(msg){$("pinOv").classList.add("on");$("pinE").hidden=!msg;$("pinE").textContent=msg||"";$("pinB").disabled=false;setTimeout(()=>$("pinI").focus(),50)}
+$("pinF").addEventListener("submit",async e=>{e.preventDefault();PINV=$("pinI").value.trim();$("pinB").disabled=true;$("pinE").hidden=true;
+  try{const d=await run("getData");store("cc_pin",PINV);$("pinOv").classList.remove("on");apply(d)}catch(x){askPin(/PIN/.test(x.message)?"PIN incorrecto":"No se pudo conectar: "+x.message)}});
+$("bOut").onclick=()=>{store("cc_pin","");PINV="";$("pinI").value="";askPin()};
+if(API.startsWith("__")&&!(window.google&&google.script)){$("pinOv").classList.add("on");$("pinF").innerHTML="<h2>Caja Villa Ocampo</h2><p>La app todavía no está conectada a Google Drive. Falta un paso de instalación.</p>";}
+PINV=store("cc_pin")||"";
+if(PINV){$("pinOv").classList.remove("on");load()}else askPin();
+}
+</script>
+</body>
+</html>
