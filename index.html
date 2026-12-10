@@ -171,6 +171,7 @@ textarea{min-height:70px}
   </div>
     <p id="fE" class="msg" hidden></p>
   <button class="pri" style="width:100%;margin-top:16px" id="fS" type="submit">Guardar</button>
+  <button type="button" style="width:100%;margin-top:10px;border-color:var(--warn);color:var(--warn)" id="fDel" hidden>Borrar este movimiento</button>
 </form></div>
 <div class="toast" id="toast"></div>
 <div class="ov on" id="pinOv" style="align-items:center"><form class="sheet" id="pinF" style="border-radius:16px;max-width:380px" novalidate>
@@ -287,6 +288,7 @@ function openForm(tipo,m){
   const tr=movs.filter(x=>x.trab||x.expte);
   $("ltn").innerHTML=[...new Set(tr.map(x=>x.trab).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join("");
   $("lte").innerHTML=[...new Set(tr.map(x=>x.expte).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join("");
+  $("fDel").hidden=!form.id;$("fDel").textContent="Borrar este movimiento";delete $("fDel").dataset.sure;$("fDel").disabled=false;
   trabVis();pendRender();$("ov").classList.add("on");setTimeout(()=>$("fM").focus(),50);
 }
 function trabVis(){const c=$("fC").value;$("trabBox").hidden=!(form.tipo==="gasto"&&HASJ(c));$("trabReq").textContent=JOB.has(c)?" *":" (opcional)"}
@@ -414,6 +416,8 @@ $("q").addEventListener("input",()=>{open=null;render()});
 $("fX").onclick=closeForm;$("ov").addEventListener("click",e=>{if(e.target.id==="ov")closeForm()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeForm()});
 $("f").addEventListener("submit",save);
+$("fDel").onclick=async()=>{const b=$("fDel");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="¿Seguro? Tocá de nuevo para borrar";return}
+  b.disabled=true;b.textContent="Borrando…";try{apply(await run("del",form.id));open=null;closeForm();render();toast("Movimiento borrado")}catch(x){b.disabled=false;b.textContent="Borrar este movimiento";toast("No se pudo borrar: "+x.message)}};
 $("fM").addEventListener("blur",()=>{const v=parseM($("fM").value);if(v>0)$("fM").value=money(v)});
 $("aCont").addEventListener("input",arqCalc);$("aCont").addEventListener("blur",()=>{const v=parseM($("aCont").value);if(v>=0)$("aCont").value=money(v)});
 $("aSave").onclick=arqSave;$("aAdj").onclick=arqAdj;
