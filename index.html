@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#2e6b4a">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192-v2.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caja VO"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caja Villa Ocampo</title>
@@ -199,7 +199,8 @@ const API="https://script.google.com/macros/s/AKfycbxr66Et76OPJ6M13aSkXbjRjgMxGJ
 const run=async(fn,...a)=>{if(window.google&&google.script&&google.script.run)return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error((e&&e.message)||String(e))))[fn](PINV,...a));
   let r;try{r=await fetch(API,{method:"POST",body:JSON.stringify({fn,pin:PINV,args:a})})}catch(e){throw new Error("Sin conexión. Revisá internet y probá de nuevo.")}
   let j;try{j=await r.json()}catch(e){throw new Error("Respuesta inválida del servidor")}if(!j.ok)throw new Error(j.e||"Error");return j.r};
-const apply=d=>{movs=d.movs||[];arqs=(d.ctrls||[]).slice().sort((a,b)=>(b.creado||0)-(a.creado||0));loaded=true;render()};
+const nDate=v=>{v=String(v||"");if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const d=new Date(v);if(isNaN(d))return v.slice(0,10);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const apply=d=>{movs=(d.movs||[]).map(m=>({...m,fecha:nDate(m.fecha)}));(d.ctrls||[]).forEach(c=>c.fecha=nDate(c.fecha));arqs=(d.ctrls||[]).slice().sort((a,b)=>(b.creado||0)-(a.creado||0));loaded=true;render()};
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=no;r.readAsDataURL(b)});
 const dUrl=id=>"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";
 const store=(k,v)=>{try{v===undefined?v=localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){}return v};
@@ -358,17 +359,27 @@ async function dlPdf(ms,title,fname,b){
     let pg=pdf.addPage([W,H]),y=H-M;
     pg.drawText(fit(FB,title,18,W-2*M),{x:M,y:y-18,size:18,font:FB,color:k});y-=44;
     const sum=a=>a.reduce((s,m)=>s+(+m.monto||0),0),out=ms.filter(m=>m.tipo!=="ingreso"),inn=ms.filter(m=>m.tipo==="ingreso");
-    pg.drawText(asc(`Salió: ${money(sum(out))}    Entró: ${money(sum(inn))}    Saldo actual de la caja: ${money(saldo())}`),{x:M,y,size:11,font:F,color:k});y-=26;
-    const cols=[[M,"Fecha"],[M+62,"Categoría"],[M+175,"Detalle / quién"],[M+380,"Comp."],[W-M,"Monto"]];
-    const head=()=>{cols.forEach(([x,l],i)=>pg.drawText(asc(l),{x:i===4?x-FB.widthOfTextAtSize(l,9):x,y,size:9,font:FB,color:g}));y-=6;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:g});y-=14};
-    head();
-    for(const m of ms){if(y<M+20){pg=pdf.addPage([W,H]);y=H-M;head()}
+    const np=()=>{pg=pdf.addPage([W,H]);y=H-M};
+    const rt=(t,x,f,sz,c)=>pg.drawText(t,{x:x-f.widthOfTextAtSize(t,sz),y,size:sz,font:f,color:c||k});
+    const kv=[["Total gastado",money(sum(out))],["Total ingresado",money(sum(inn))],["Movimientos",String(ms.length)],["Saldo actual de la caja",money(saldo())]];
+    for(const[l,v]of kv){pg.drawText(asc(l),{x:M,y,size:10.5,font:F,color:g});rt(asc(v),M+260,FB,10.5);y-=16}
+    y-=8;
+    const by={};out.forEach(m=>by[m.cat]=(by[m.cat]||0)+(+m.monto||0));const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+    if(cats.length){pg.drawText(asc("Gastos por categoría"),{x:M,y,size:11,font:FB,color:k});y-=6;pg.drawLine({start:{x:M,y},end:{x:M+260,y},thickness:.5,color:g});y-=14;
+      for(const[c,v]of cats){pg.drawText(fit(F,c,10,180),{x:M,y,size:10,font:F,color:k});rt(asc(money(v)),M+260,F,10);y-=14}
+      pg.drawLine({start:{x:M,y:y+10},end:{x:M+260,y:y+10},thickness:.5,color:g});pg.drawText("Total",{x:M,y:y-2,size:10,font:FB,color:k});y-=2;rt(asc(money(sum(out))),M+260,FB,10);y-=26}
+    const X={f:M,c:M+58,d:M+150,q:M+365,n:M+430,m:W-M};
+    const head=()=>{pg.drawText("Fecha",{x:X.f,y,size:9,font:FB,color:g});pg.drawText(asc("Categoría"),{x:X.c,y,size:9,font:FB,color:g});pg.drawText("Trabajo / detalle",{x:X.d,y,size:9,font:FB,color:g});pg.drawText(asc("Quién"),{x:X.q,y,size:9,font:FB,color:g});pg.drawText("Comp.",{x:X.n,y,size:9,font:FB,color:g});rt("Monto",X.m,FB,9,g);y-=6;pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.5,color:g});y-=13};
+    if(y<M+80)np();pg.drawText("Movimientos",{x:M,y,size:11,font:FB,color:k});y-=18;head();
+    for(const m of ms){if(y<M+24){np();head()}
       const amt=asc((m.tipo==="ingreso"?"+ ":"- ")+money(m.monto)),n=(m.comps||[]).length;
-      pg.drawText(fDate(m.fecha),{x:cols[0][0],y,size:9,font:F,color:k});
-      pg.drawText(fit(F,m.cat,9,108),{x:cols[1][0],y,size:9,font:F,color:k});
-      pg.drawText(fit(F,[descr(m),m.quien].filter(Boolean).join(" · "),9,200),{x:cols[2][0],y,size:9,font:F,color:k});
-      pg.drawText(n?String(n):(m.tipo!=="ingreso"&&NEEDS.has(m.cat)?"falta":"-"),{x:cols[3][0],y,size:9,font:F,color:n?k:g});
-      pg.drawText(amt,{x:W-M-FB.widthOfTextAtSize(amt,9),y,size:9,font:FB,color:k});y-=16}
+      pg.drawText(fDate(m.fecha),{x:X.f,y,size:9,font:F,color:k});
+      pg.drawText(fit(F,m.cat,9,X.d-X.c-6),{x:X.c,y,size:9,font:F,color:k});
+      pg.drawText(fit(F,descr(m)||"-",9,X.q-X.d-6),{x:X.d,y,size:9,font:F,color:k});
+      pg.drawText(fit(F,m.quien||"-",9,X.n-X.q-6),{x:X.q,y,size:9,font:F,color:k});
+      pg.drawText(n?String(n):(m.tipo!=="ingreso"&&NEEDS.has(m.cat)?"falta":"-"),{x:X.n,y,size:9,font:F,color:n?k:g});
+      rt(amt,X.m,FB,9);y-=15}
+    y-=2;pg.drawLine({start:{x:M,y:y+9},end:{x:W-M,y:y+9},thickness:.5,color:g});pg.drawText("Total gastado",{x:X.q,y:y-3,size:9.5,font:FB,color:k});y-=3;rt(asc("- "+money(sum(out))),X.m,FB,9.5);
     let n=0,tot=ms.reduce((s,m)=>s+(m.comps||[]).length,0),miss=0;
     for(const m of ms)for(let i=0;i<(m.comps||[]).length;i++){const c=m.comps[i];b.textContent=`Armando PDF ${++n} de ${tot}…`;
       const cap=asc(`${fDate(m.fecha)} · ${m.cat} · ${descr(m)} · ${money(m.monto)}`+(m.comps.length>1?` (${i+1}/${m.comps.length})`:""));
