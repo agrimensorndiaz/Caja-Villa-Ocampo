@@ -145,7 +145,7 @@ textarea{min-height:70px}
     <div id="tList"></div>
   </section></div>
   <p class="note">Los comprobantes se guardan en Google Drive, en la carpeta PAGOS CAJA VILLA OCAMPO (por trabajo o por mes y categoría).</p>
-  <p><button class="sm" id="bOut">Salir (pedir PIN de nuevo)</button></p>
+  <p><button class="sm" id="bRef">Actualizar datos</button> <button class="sm" id="bOut">Salir (pedir PIN de nuevo)</button></p>
   <p class="note" style="padding-bottom:30px">Los datos quedan guardados en línea; se ven igual desde el celular o la compu.</p>
 </div>
 
@@ -323,7 +323,7 @@ async function save(e){
     if(doc.quien)store("cc_quien",doc.quien);
     month=doc.fecha.slice(0,7);open=r.id;closeForm();apply(r.data);toast(form.id?"Movimiento actualizado":"Movimiento guardado");
   }catch(x){$("fS").disabled=false;$("fS").textContent="Guardar";
-    err((x&&x.message)||"No se pudo guardar. Probá de nuevo.")}
+    err(((x&&x.message)||"No se pudo guardar.")+" Revisá la lista antes de volver a guardar: puede que se haya guardado igual.");load()}
 }
 
 /* ---------- downloads ---------- */
@@ -448,6 +448,8 @@ async function load(){try{apply(await run("getData"));st("")}catch(x){if(/PIN/.t
 function askPin(msg){$("pinOv").classList.add("on");$("pinE").hidden=!msg;$("pinE").textContent=msg||"";$("pinB").disabled=false;setTimeout(()=>$("pinI").focus(),50)}
 $("pinF").addEventListener("submit",async e=>{e.preventDefault();PINV=$("pinI").value.trim();$("pinB").disabled=true;$("pinE").hidden=true;
   try{const d=await run("getData");store("cc_pin",PINV);$("pinOv").classList.remove("on");apply(d)}catch(x){askPin(/PIN/.test(x.message)?"PIN incorrecto":"No se pudo conectar: "+x.message)}});
+$("bRef").onclick=()=>{load().then(()=>toast("Datos actualizados"))};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&PINV&&!$("ov").classList.contains("on"))load()});
 $("bOut").onclick=()=>{store("cc_pin","");PINV="";$("pinI").value="";askPin()};
 if(API.startsWith("__")&&!(window.google&&google.script)){$("pinOv").classList.add("on");$("pinF").innerHTML="<h2>Caja Villa Ocampo</h2><p>La app todavía no está conectada a Google Drive. Falta un paso de instalación.</p>";}
 PINV=store("cc_pin")||"";
