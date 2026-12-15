@@ -74,6 +74,7 @@ section{padding:22px 0;border-top:1px solid var(--ln)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .empty{color:var(--mute);padding:16px 0}
 .note{color:var(--mute);font-size:14px}
+.pf{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px;margin-top:8px;cursor:pointer}.pf input{width:20px;height:20px;margin:2px 0 0;flex:none}
 .msg{padding:10px 12px;border-radius:8px;background:var(--pl);font-size:14px;margin:10px 0}
 label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:46px;border:1.5px solid var(--ln);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
@@ -154,6 +155,7 @@ textarea{min-height:70px}
   <h2><span id="fT">Cargar gasto</span><button type="button" class="sm" id="fX">Cerrar</button></h2>
   <div class="seg"><button type="button" id="tG" aria-pressed="true">Gasto</button><button type="button" id="tI" aria-pressed="false">Ingreso</button></div>
   <label for="fM">Monto</label><input id="fM" class="money" inputmode="decimal" placeholder="$ 0" autocomplete="off">
+  <label class="pf" id="pfBox"><input type="checkbox" id="fPF"> Ya pagado por fuera de la caja ($ 0, solo para dejar el comprobante)</label>
   <label for="fC">Categoría</label><select id="fC"></select>
   <div class="two">
     <div><label for="fF">Fecha</label><input id="fF" type="date"></div>
@@ -243,7 +245,7 @@ function render(){
 function rowHtml(m){
   const n=(m.comps||[]).length,need=m.tipo!=="ingreso"&&NEEDS.has(m.cat);
   const chip=n?`<span class="chip ok">📎 ${n}</span>`:need?'<span class="chip">Falta comprobante</span>':"";
-  return `<div class="mv"><button data-o="${esc(m.id)}" aria-expanded="${open===m.id}"><span class="c">${esc(m.cat)}${chip}</span><span class="a ${m.tipo==="ingreso"?"in":""}">${m.tipo==="ingreso"?"+ ":"− "}${money(m.monto)}</span><span class="d">${esc([descr(m),m.quien].filter(Boolean).join(" · ")||" ")}</span></button>${open===m.id?detail(m):""}</div>`;
+  return `<div class="mv"><button data-o="${esc(m.id)}" aria-expanded="${open===m.id}"><span class="c">${esc(m.cat)}${chip}</span><span class="a ${m.tipo==="ingreso"?"in":""}">${m.tipo!=="ingreso"&&!(+m.monto>0)?"Pagado por fuera":(m.tipo==="ingreso"?"+ ":"− ")+money(m.monto)}</span><span class="d">${esc([descr(m),m.quien].filter(Boolean).join(" · ")||" ")}</span></button>${open===m.id?detail(m):""}</div>`;
 }
 function renderSearch(q){
   const hit=sorted(movs.filter(m=>norm([m.trab,m.expte,m.det,m.cat,m.nota,m.quien].join(" ")).includes(q)));
@@ -276,7 +278,7 @@ function detail(m){
 }
 
 /* ---------- form ---------- */
-function setTipo(t){form.tipo=t;$("tG").setAttribute("aria-pressed",t==="gasto");$("tI").setAttribute("aria-pressed",t==="ingreso");
+function setTipo(t){form.tipo=t;if(t!=="gasto")$("fPF").checked=false;pfVis();$("tG").setAttribute("aria-pressed",t==="gasto");$("tI").setAttribute("aria-pressed",t==="ingreso");
   const cur=$("fC").value;$("fC").innerHTML=CATS[t].map(c=>`<option>${esc(c)}</option>`).join("");if(CATS[t].includes(cur))$("fC").value=cur;
   $("fT").textContent=(form.id?"Editar ":"Cargar ")+t}
 function openForm(tipo,m){
@@ -284,7 +286,7 @@ function openForm(tipo,m){
   setTipo(m?.tipo||tipo);
   if(m&&!CATS[form.tipo].includes(m.cat))$("fC").insertAdjacentHTML("beforeend",`<option>${esc(m.cat)}</option>`);
   $("fC").value=m?.cat||CATS[form.tipo][0];
-  $("fM").value=m?money(m.monto):"";$("fF").value=m?.fecha||today();$("fQ").value=m?.quien??(store("cc_quien")||"");
+  $("fPF").checked=!!(m&&m.tipo!=="ingreso"&&!(+m.monto>0));$("fM").value=m?($("fPF").checked?"":money(m.monto)):"";pfVis();$("fF").value=m?.fecha||today();$("fQ").value=m?.quien??(store("cc_quien")||"");
   $("fD").value=m?.det||"";$("fTn").value=m?.trab||"";$("fTe").value=m?.expte||"";$("fN").value=m?.nota||"";$("fA").value="";$("fE").hidden=true;$("fS").disabled=false;$("fS").textContent="Guardar";
   $("quienes").innerHTML=[...new Set(movs.map(x=>x.quien).filter(Boolean))].map(q=>`<option value="${esc(q)}">`).join("");
   const tr=movs.filter(x=>x.trab||x.expte);
@@ -293,6 +295,8 @@ function openForm(tipo,m){
   $("fDel").hidden=!form.id;$("fDel").textContent="Borrar este movimiento";delete $("fDel").dataset.sure;$("fDel").disabled=false;
   trabVis();pendRender();$("ov").classList.add("on");setTimeout(()=>$("fM").focus(),50);
 }
+/* Gasto pagado por fuera: monto $ 0, no descuenta de la caja; sirve para guardar el comprobante con su trabajo. */
+function pfVis(){const on=$("fPF").checked;$("pfBox").hidden=form.tipo!=="gasto";$("fM").disabled=on;if(on)$("fM").value="";$("fM").placeholder=on?"Pagado por fuera · $ 0":"$ 0"}
 function trabVis(){const c=$("fC").value;$("trabBox").hidden=!(form.tipo==="gasto"&&HASJ(c));$("trabReq").textContent=JOB.has(c)?" *":" (opcional)"}
 function closeForm(){$("ov").classList.remove("on")}
 function pendRender(){
@@ -307,8 +311,10 @@ async function shrink(f){
 }
 async function save(e){
   e.preventDefault();const err=t=>{$("fE").textContent=t;$("fE").hidden=false};
-  const monto=parseM($("fM").value);
-  if(!(monto>0))return err("Poné un monto mayor a cero.");
+  const fuera=form.tipo==="gasto"&&$("fPF").checked;
+  const monto=fuera?0:parseM($("fM").value);
+  if(!fuera&&!(monto>0))return err("Poné un monto mayor a cero. Si ya se pagó por fuera de la caja, tildá esa opción.");
+  if(fuera&&!form.pend.length&&!form.comps.length)return err("Si ya se pagó por fuera, adjuntá el comprobante.");
   if(!$("fF").value)return err("Elegí la fecha.");
   if(form.tipo==="gasto"&&JOB.has($("fC").value)&&!$("fTn").value.trim())return err("Poné el nombre del trabajo: los gastos de "+$("fC").value+" van siempre con su trabajo.");
   $("fS").disabled=true;$("fE").hidden=true;
@@ -422,6 +428,7 @@ async function arqAdj(){const d=+$("aAdj").dataset.d;if(!d)return;$("aAdj").disa
 $("bGasto").onclick=()=>openForm("gasto");$("bIngreso").onclick=()=>openForm("ingreso");
 $("tG").onclick=()=>{setTipo("gasto");trabVis()};$("tI").onclick=()=>{setTipo("ingreso");trabVis()};
 $("fC").addEventListener("change",trabVis);
+$("fPF").addEventListener("change",pfVis);
 $("fTn").addEventListener("change",()=>{const v=$("fTn").value.trim().toLowerCase(),m=movs.find(x=>(x.trab||"").toLowerCase()===v&&x.expte);if(m&&!$("fTe").value)$("fTe").value=m.expte});
 $("fTe").addEventListener("change",()=>{const v=$("fTe").value.trim(),m=movs.find(x=>x.expte===v&&x.trab);if(m&&!$("fTn").value)$("fTn").value=m.trab});
 $("q").addEventListener("input",()=>{open=null;render()});
